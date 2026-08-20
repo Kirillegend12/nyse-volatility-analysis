@@ -15,6 +15,9 @@ tickers = [
 ]
 
 
+dataframes = []
+
+
 for ticker in tickers:
 
     file_path = f"../data/raw/{ticker}.csv"
@@ -38,14 +41,34 @@ for ticker in tickers:
 
     df = pd.DataFrame(data)
 
+    # Remove the Ticker Level from the columns 
+    
+    df.columns = df.columns.get_level_values(0)
+
+    # Create additional column 'Ticker' 
+
+    df['Ticker'] = ticker 
+
+
+
+    df.index.name = "Date"
+
+    df.reset_index(inplace = True)
+
+    dataframes.append(df)
+
+
 
     df.to_csv(file_path, index = False)
 
+
     print(f"{ticker} succesfully downloaded")
 
-    time.sleep(0.5)
-
     
+
+combined_df = pd.concat(dataframes, ignore_index = True)
+
+combined_df.to_csv("../data/raw/Combined_file.csv", index = False)
 
 
 
