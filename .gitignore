@@ -2,3 +2,4 @@ myvenv/
 .env
 learning_process.md
 src/jupyter/.ipynb_checkpoints/
+src/__pycache__
