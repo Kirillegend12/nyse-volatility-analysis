@@ -711,3 +711,16 @@ FROM minimum_maximum_price;
 
 SELECT * 
 FROM best_and_worst_return;
+
+SELECT * 
+FROM period_return;
+
+SELECT * 
+FROM yearly_return;
+
+SELECT * 
+FROM price_volume_movement;
+
+SELECT * 
+FROM largest_day_increase;
+
