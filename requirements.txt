@@ -17,6 +17,7 @@ curl-cffi==0.16.0
 cycler==0.12.1
 debugpy==1.8.21
 defusedxml==0.7.1
+et-xmlfile==2.0.0
 executing==2.2.1
 fastjsonschema==2.22.2
 fonttools==4.65.0
@@ -61,6 +62,7 @@ nest-asyncio2==1.7.2
 notebook==7.6.2
 notebook-shim==0.2.4
 numpy==2.5.2
+openpyxl==3.1.5
 packaging==26.3
 pandas==3.0.5
 pandocfilters==1.5.1

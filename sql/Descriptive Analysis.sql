@@ -530,6 +530,7 @@ FROM daily_data
 SELECT Ticker, `Date`, ROUND(Daily_movement,2) as 'Daily_return%', movement_rank, volume_rank
 FROM ranked 
 WHERE volume_rank <=5
+AND previous_value is NOT NULL
 ORDER BY Ticker, Volume DESC;
 
 
@@ -723,4 +724,9 @@ FROM price_volume_movement;
 
 SELECT * 
 FROM largest_day_increase;
+
+
+SELECT * 
+FROM stock_performance;
+
 
