@@ -1,5 +1,6 @@
 myvenv/
 .env
 learning_process.md
-src/jupyter/.ipynb_checkpoints/
-src/__pycache__
+.ipynb_checkpoints/
+__pycache__/
+project_structure.md
