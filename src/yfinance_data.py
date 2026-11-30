@@ -25,6 +25,8 @@ for ticker in tickers:
     #Skip is already downloaded 
 
     if os.path.exists(file_path):
+        df = pd.read_csv(file_path)
+        dataframes.append(df)
         print(f"File {ticker} already exists - skipping")
         continue 
    
@@ -68,7 +70,7 @@ for ticker in tickers:
 
 combined_df = pd.concat(dataframes, ignore_index = True)
 
-combined_df.to_csv("../data/raw/Combined_file.csv", index = False)
+combined_df.to_csv("../data/processed/Combined_file.csv", index = False)
 
 
 
