@@ -30,7 +30,7 @@ tickers = [
 
 for ticker in tickers:
 
-    file_path = f"../data/raw/{ticker}.csv"
+    file_path = f"../data/Alpha_Vantage_Data/{ticker}.csv"
 
     
     # Skip if already downloaded 
@@ -71,8 +71,8 @@ for ticker in tickers:
         print(data)
     
     if "Information" in data:
-        print("API Limit Reached.Stopping")
-
+        print(f"API Limit Reached.Stopping at Ticker:{ticker}")
+        break 
 
     time.sleep(1)
 
