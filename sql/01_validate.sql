@@ -1,7 +1,6 @@
 -- =============================================================
 -- 01_validate.sql
 -- Checks that the loaded data is complete and valid.
--- Requires: stock_data loaded by src/load_to_mysql.py
 -- =============================================================
 
 -- DATA VALIDATION 

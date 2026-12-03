@@ -1,8 +1,7 @@
 -- =============================================================
 -- 00_create_table.sql
 -- Creates the stock_data table. Executed automatically by
--- src/load_to_mysql.py before loading the CSV, so you normally
--- don't run this file by hand.
+-- src/load_to_mysql.py before loading the CSV, so you normally don't run this file by hand.
 -- =============================================================
 
 DROP TABLE IF EXISTS stock_data;

@@ -1,23 +1,12 @@
 -- =============================================================
 -- 02_exploration.sql
--- Exploratory analysis: prices, returns, daily movements,
--- volatility, yearly performance and company comparisons.
--- Run order: python src/load_to_mysql.py -> 01 -> 02 -> 03
--- Requires: stock_data loaded by src/load_to_mysql.py
+-- Exploratory analysis: prices, returns, daily movements.
 -- =============================================================
 
 -- Descriptive Analysis 
 
 
--- Average Closing Price per Company 
-
-SELECT Ticker, ROUND(AVG((High - Low) / `Close` * 100),2) as Avg_Daily_Range_Pct
-FROM stock_data 
-GROUP BY Ticker
-ORDER BY Avg_Daily_Range_Pct DESC;
-
-
--- Highest and Lowest Price per Company and when it occured.
+-- Highest and Lowest Price per Company and when it occurred.
 
 with cte as(
 SELECT Ticker,MIN(`Close`) as Minimal, MAX(`Close`) as Maximal 
@@ -55,60 +44,27 @@ ORDER BY AVG(Volume) DESC, SUM(Volume) DESC;
 
 
 
--- Price Performance
-
--- Overall percentage return
-
-
-with first_pos as (
-SELECT Ticker, Date,SUM(Close) as First_Val
-FROM stock_data
-GROUP BY Ticker, Date
-ORDER BY Date ASC 
-LIMIT 30
-),
-last_pos as (
-SELECT Ticker, Date,SUM(Close) as Last_Val
-FROM stock_data
-GROUP BY Ticker, Date
-ORDER BY Date DESC 
-LIMIT 30 
-),
-ranking as (
-SELECT f.Ticker, f.`Date` as First_Date,First_Val, l.`Date` as Last_Date, Last_Val,ROUND((First_Val - Last_Val)/First_Val * -100,2) as rank_Column,
- CONCAT(ROUND((First_Val - Last_Val)/First_Val * -100,2),'%') as Pct_Increase
-FROM first_pos f
-JOIN last_pos l 
-ON f.Ticker = l.Ticker 
-)
-SELECT Ticker, First_Date, First_Val, Last_Date, Last_Val, Pct_Increase
-FROM ranking
-ORDER BY rank_Column DESC;
-
-
 -- Daily Price Analysis 
 
--- Daily price Change
+-- Average intraday change (Open → Close, % of Open)
 
-SELECT Ticker, ROUND(AVG(`Close` - `Open`),4) as Avg_daily_change
+SELECT Ticker, ROUND(AVG((`Close` - `Open`) / `Open` * 100), 4) AS Avg_Intraday_Change_Pct
 FROM stock_data
 GROUP BY Ticker
-ORDER BY ROUND(AVG(`Close` - `Open`),4) DESC;
+ORDER BY Avg_Intraday_Change_Pct DESC;
 
 
--- Company with the largest daily Trading Range
+-- Average daily trading range (% of closing price)
 
-SELECT 
-    Ticker, 
-    AVG(High - Low) AS Average_Daily_Range
-FROM stock_data
-GROUP BY Ticker 
-ORDER BY Average_Daily_Range DESC 
+SELECT Ticker, ROUND(AVG((High - Low) / `Close` * 100),2) as Avg_Daily_Range_Pct
+FROM stock_data 
+GROUP BY Ticker
+ORDER BY Avg_Daily_Range_Pct DESC
 LIMIT 5;
 
 
 
--- Largest single-day movement
+-- Largest single-day increase
 
 
 with calculations as(
@@ -143,13 +99,15 @@ daily_returns as (
 SELECT Ticker, `Date`, ((current_value - previous_value)/previous_value) as Daily_return
 FROM calculations
 )
-SELECT Ticker, ROUND(STDDEV(daily_return) * 100,4) as Volatility 
+SELECT Ticker,
+ROUND(STDDEV_SAMP(Daily_return) * 100, 4) AS Daily_Volatility_Pct,
+ROUND(STDDEV_SAMP(Daily_return) * SQRT(252) * 100, 2) AS Annualized_Volatility_Pct
 FROM daily_returns
-GROUP BY Ticker 
-ORDER BY Volatility DESC;
+GROUP BY Ticker
+ORDER BY Daily_Volatility_Pct DESC;
 
 
--- Volume vs. price movement !!!! For Python Analysis 
+-- Volume vs. price movement (top 5 volume days per ticker)
 
 with daily_data as(
 
@@ -166,36 +124,47 @@ FROM daily_data
 SELECT Ticker, `Date`, ROUND(Daily_movement,2) as 'Daily_return%', movement_rank, volume_rank
 FROM ranked 
 WHERE volume_rank <=5
+AND previous_value IS NOT NULL
 ORDER BY Ticker, Volume DESC;
 
 
- -- Time-Based Analysisж
+ -- Time-Based Analysis
  
  
- -- Creating Temporary Table to calculacte yearly return 
+ -- Creating Temporary Table to calculate yearly return 
  
- CREATE temporary TABLE yearly_return_tmp as
- with ranked_data as (
-SELECT Ticker, YEAR(`Date`) as `Year`, `Close`, Volume,
-ROW_NUMBER()OVER(PARTITION BY Ticker, Year(`Date`) ORDER BY `Date` ASC) as first_day,
-ROW_NUMBER()OVER(PARTITION BY Ticker, Year(`Date`) ORDER BY `Date` DESC) as last_day
+CREATE TEMPORARY TABLE yearly_return_tmp AS
+WITH ranked_data AS (
+SELECT Ticker, YEAR(`Date`) AS `Year`, `Close`,
+ROW_NUMBER() OVER (PARTITION BY Ticker, YEAR(`Date`) ORDER BY `Date` ASC)  AS first_day,
+ROW_NUMBER() OVER (PARTITION BY Ticker, YEAR(`Date`) ORDER BY `Date` DESC) AS last_day
 FROM stock_data
 ),
-yearly_prices as (
-SELECT Ticker, `Year`, 
-MAX(CASE WHEN first_day = 1 THEN `Close` END) as start_price,
-MAX(CASE WHEN last_day = 1 THEN `Close` END) as end_price 
+yearly_prices AS (
+SELECT Ticker, `Year`,
+MAX(CASE WHEN first_day = 1 THEN `Close` END) AS first_close,
+MAX(CASE WHEN last_day = 1  THEN `Close` END) AS end_price,
+COUNT(*) AS Trading_Days
 FROM ranked_data
 GROUP BY Ticker, `Year`
+),
+with_start AS (
+SELECT *,
+COALESCE(LAG(end_price) OVER (PARTITION BY Ticker ORDER BY `Year`), first_close) AS start_price,
+MIN(`Year`) OVER (PARTITION BY Ticker) AS first_year,
+MAX(`Year`) OVER (PARTITION BY Ticker) AS last_year
+FROM yearly_prices
 )
-SELECT Ticker, `Year`, 
-ROUND(start_price,2) as `start`,
-ROUND(end_price,2) as `end`,
-ROUND((end_price-start_price)/start_price*100,2) as `Return%`
-FROM yearly_prices;	
+SELECT Ticker, `Year`,
+ROUND(start_price, 2) AS `start`,
+ROUND(end_price, 2)   AS `end`,
+ROUND((end_price - start_price) / start_price * 100, 2) AS `Return%`,
+Trading_Days,
+CASE WHEN `Year` > first_year AND `Year` < last_year THEN 1 ELSE 0 END AS Is_Full_Year
+FROM with_start;
  
 
--- Yearly performance !!!! - use for Python Analysis Later On 
+-- Yearly performance (all years; partial years flagged)
 
 SELECT * 
 FROM yearly_return_tmp;
@@ -209,6 +178,7 @@ SELECT *,
 RANK()OVER(PARTITION BY Ticker ORDER BY `Return%` DESC) as best_year,
 RANK()OVER(PARTITION BY Ticker ORDER BY `Return%` ASC) as worst_year
 FROM yearly_return_tmp
+WHERE Is_Full_Year = 1          -- compare full years only
 )
 SELECT Ticker, 
 MAX(CASE WHEN best_year = 1 THEN `Year` END) as Best_year,
@@ -227,7 +197,7 @@ SELECT Ticker, 	Year(`Date`) as Year, AVG(Volume) as avg_volume
 FROM stock_data 
 GROUP BY Ticker, YEAR(`Date`) 
 )
-SELECT r.Ticker, r.`Year`, r.start,r.end,r.`Return%`, v.avg_volume 
+SELECT r.Ticker, r.`Year`, r.start, r.end, r.`Return%`, r.Is_Full_Year, v.avg_volume
 FROM yearly_return_tmp r
 JOIN avg_year_volume v
 ON r.Ticker = v.Ticker and r.`Year` = v.`Year`;
@@ -240,20 +210,20 @@ ON r.Ticker = v.Ticker and r.`Year` = v.`Year`;
 
 with borders as 
 (
-SELECT Ticker, `CLose`, 
+SELECT Ticker, `Close`, 
 ROW_NUMBER()OVER(PARTITION BY Ticker ORDER BY `Date` DESC) as last_position,
 ROW_NUMBER()OVER(PARTITION BY Ticker ORDER BY `Date` ASC) as first_position
 FROM stock_data
 ),
 calc as (
 SELECT Ticker, 
-ROUND(MAX(CASE WHEN first_position = 1 THEN `Close` END),2) as `first_value`,
-ROUND(MAX(CASE WHEN last_position = 1 THEN `Close` END),2) as `last_value`
+MAX(CASE WHEN first_position = 1 THEN `Close` END) as `first_value`,
+MAX(CASE WHEN last_position = 1 THEN `Close` END) as `last_value`
 FROM borders 
-GROUP bY Ticker
+GROUP BY Ticker
 ),
 total_return as(
-SELECT Ticker, `last_value`, `first_value`, 
+SELECT Ticker, ROUND(`last_value`, 2) AS `last_value`, ROUND(`first_value`, 2) AS `first_value`, 
 ROUND((`last_value` - `first_value`)/`first_value` * 100,2) as `total_return%`
 FROM calc
 ),
@@ -272,7 +242,7 @@ WHERE high_rank <=5
 UNION ALL 
 
 SELECT Ticker, `first_value`, `last_value`, `total_return%`, 
-'Lowest return' as Category 
+'Lowest Return' as Category 
 FROM ranked 
 WHERE low_rank <=5;
 
@@ -287,29 +257,29 @@ daily_returns as (
 SELECT Ticker, `Date`, ((current_value - previous_value)/previous_value) as Daily_return
 FROM calculations
 ),
-volatility as( 
-SELECT Ticker, ROUND(STDDEV(daily_return) * 100,4) as Volatility 
+volatility AS (
+SELECT Ticker,
+ROUND(STDDEV_SAMP(Daily_return) * 100, 4) AS Daily_Volatility_Pct,
+ROUND(STDDEV_SAMP(Daily_return) * SQRT(252) * 100, 2) AS Annualized_Volatility_Pct
 FROM daily_returns
-GROUP BY Ticker 
-ORDER BY Volatility DESC 
+GROUP BY Ticker
 ),
-ranking as 
-(
-SELECT Ticker,Volatility,
-RANK()OVER(ORDER BY Volatility DESC) as high_rank,
-RANK()OVER(ORDER BY Volatility ASC) as low_rank
+ranking AS (
+SELECT Ticker, Daily_Volatility_Pct, Annualized_Volatility_Pct,
+RANK() OVER (ORDER BY Daily_Volatility_Pct DESC) AS high_rank,
+RANK() OVER (ORDER BY Daily_Volatility_Pct ASC)  AS low_rank
 FROM volatility
 )
-SELECT Ticker, Volatility,
-'Most Volatile' as Category 
-FROM ranking 
-WHERE high_rank <= 5 
+SELECT Ticker, Daily_Volatility_Pct, Annualized_Volatility_Pct,
+'Most Volatile' AS Category
+FROM ranking
+WHERE high_rank <= 5
 
-UNION ALL 
+UNION ALL
 
-SELECT Ticker, Volatility, 
-'Least Volatile' as Category 
-FROM ranking 
+SELECT Ticker, Daily_Volatility_Pct, Annualized_Volatility_Pct,
+'Least Volatile' AS Category
+FROM ranking
 WHERE low_rank <= 5;
 
 -- Combining Total Return % with Volatility of the Companies 
@@ -317,19 +287,19 @@ WHERE low_rank <= 5;
 CREATE temporary TABLE total_return_tab as
 with borders as 
 (
-SELECT Ticker, `CLose`, 
+SELECT Ticker, `Close`, 
 ROW_NUMBER()OVER(PARTITION BY Ticker ORDER BY `Date` DESC) as last_position,
 ROW_NUMBER()OVER(PARTITION BY Ticker ORDER BY `Date` ASC) as first_position
 FROM stock_data
 ),
 calc as (
 SELECT Ticker, 
-ROUND(MAX(CASE WHEN first_position = 1 THEN `Close` END),2) as `first_value`,
-ROUND(MAX(CASE WHEN last_position = 1 THEN `Close` END),2) as `last_value`
+MAX(CASE WHEN first_position = 1 THEN `Close` END) as `first_value`,
+MAX(CASE WHEN last_position = 1 THEN `Close` END) as `last_value`
 FROM borders 
-GROUP bY Ticker
+GROUP BY Ticker
 )
-SELECT Ticker, `last_value`, `first_value`, 
+SELECT Ticker, ROUND(`last_value`, 2) AS `last_value`, ROUND(`first_value`, 2) AS `first_value`, 
 ROUND((`last_value` - `first_value`)/`first_value` * 100,2) as `total_return%`
 FROM calc;
 
@@ -342,13 +312,15 @@ daily_returns as (
 SELECT Ticker, `Date`, ((current_value - previous_value)/previous_value) as Daily_return
 FROM calculations
 )
-SELECT Ticker, ROUND(STDDEV(daily_return) * 100,4) as Volatility 
+SELECT Ticker,
+ROUND(STDDEV_SAMP(Daily_return) * 100, 4) AS Daily_Volatility_Pct,
+ROUND(STDDEV_SAMP(Daily_return) * SQRT(252) * 100, 2) AS Annualized_Volatility_Pct
 FROM daily_returns
-GROUP BY Ticker 
-ORDER BY Volatility DESC;
+GROUP BY Ticker
+ORDER BY Daily_Volatility_Pct DESC;
 
 
-SELECT t.Ticker, t.`total_return%`, v.Volatility
+SELECT t.Ticker, t.`total_return%`, v.Daily_Volatility_Pct, v.Annualized_Volatility_Pct
 FROM total_return_tab t 
 JOIN Volatility_tab v
 ON t.Ticker = v.Ticker 
