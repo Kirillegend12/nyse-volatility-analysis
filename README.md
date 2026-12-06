@@ -6,6 +6,8 @@
 
 **Interactive dashboard:** [NYSE Analysis on Tableau Public](https://public.tableau.com/app/profile/kiril.pavlenko/viz/NYSEAnalysis/Dashboard1)
 
+**Presentation:** [8-slide summary of findings (PDF)](reports/NYSE_Risk_Return_Findings.pdf)
+
 ## Key findings
 
 - **Return:** GE Aerospace (+498.9%), Caterpillar (+358.0%) and ExxonMobil (+253.7%) led; five stocks lost value, led by Nike (−74.8%).
