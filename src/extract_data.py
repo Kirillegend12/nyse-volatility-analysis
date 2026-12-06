@@ -1,5 +1,7 @@
 import os 
 
+from pathlib import Path
+
 from dotenv import load_dotenv 
 
 import pandas as pd
@@ -8,7 +10,7 @@ import requests
 
 import time
 
-## Using .env environment to extract API-Key 
+# Read the API key from .env
 
 load_dotenv()
 
@@ -16,6 +18,10 @@ api_key = os.getenv("ALPHA_VANTAGE_API_KEY")
 
 
 url = "https://www.alphavantage.co/query"
+
+# Paths are built from this file's location, so the script runs from any folder
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+ALPHA_DIR = PROJECT_ROOT / "data" / "Alpha_Vantage_Data"
 
 
 tickers = [
@@ -30,7 +36,7 @@ tickers = [
 
 for ticker in tickers:
 
-    file_path = f"../data/Alpha_Vantage_Data/{ticker}.csv"
+    file_path = ALPHA_DIR / f"{ticker}.csv"
 
     
     # Skip if already downloaded 
@@ -71,7 +77,7 @@ for ticker in tickers:
         print(data)
     
     if "Information" in data:
-        print(f"API Limit Reached.Stopping at Ticker:{ticker}")
+        print(f"API limit reached. Stopping at ticker: {ticker}")
         break 
 
     time.sleep(1)
