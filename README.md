@@ -2,7 +2,7 @@
 
 **Question:** Which large US stocks offered the best balance between return and risk, and did higher risk come with higher return?
 
-**Answer:** No. Across 30 stocks from 18 Aug 2021 to 17 Aug 2026, annualized volatility and total return are unrelated (correlation −0.02; Spearman −0.15). Eight stocks combined below-median risk with above-median return: BAC, CVX, JPM, KO, MO, T, WMT and XOM.
+**Answer:** The best balance between return and risk came from GE Aerospace, Walmart and IBM, the highest average Sharpe ratios over the full years 2022–2025. Higher risk did not bring higher return: across 30 stocks from 18 Aug 2021 to 17 Aug 2026, there is no significant relationship between annualized volatility and total return (correlation −0.02, p = 0.91), and a strong positive relationship is ruled out (95% confidence interval −0.38 to 0.34).
 
 **Interactive dashboard:** [NYSE Analysis on Tableau Public](https://public.tableau.com/app/profile/kiril.pavlenko/viz/NYSEAnalysis/Dashboard1)
 
@@ -12,7 +12,8 @@
 
 - **Return:** GE Aerospace (+498.9%), Caterpillar (+358.0%) and ExxonMobil (+253.7%) led; five stocks lost value, led by Nike (−74.8%).
 - **Volatility:** from 16.6% a year (Coca-Cola) to 39.3% (Ford).
-- **Sharpe ratio (full years 2022–2025):** best Walmart 2024 (3.90) and GE 2023 (3.73); worst Pfizer 2023 (−2.02).
+- **Sharpe ratio (average of full years 2022–2025):** best GE Aerospace (2.00), Walmart (1.28) and IBM (1.01); worst Pfizer (−0.73).
+- **Risk vs. return:** eight stocks combined below-median risk with above-median return: BAC, CVX, JPM, KO, MO, T, WMT and XOM.
 - **Drawdown:** every stock fell at least 17% from a peak; seven fell more than 55%. 21 of 30 recovered to their previous peak.
 - **Correlation:** strongest within industries (Home Depot–Lowe's 0.88); weakest across unrelated ones (Caterpillar–Coca-Cola 0.03).
 
